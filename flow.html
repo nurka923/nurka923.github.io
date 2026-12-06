@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free AI Lead Qualifier for Make · Hanna Melnik</title>
+<meta name="description" content="A free Make.com + ChatGPT blueprint: AI scores every new lead in your Google Sheet as hot, warm or cold and emails you about the hot ones.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #06164a; --blue-900: #0a2472; --blue-700: #1e4fd8; --blue-500: #2f7bff; --blue-300: #7fb2ff;
+    --sky: #d9e8ff; --ice: #f3f7ff; --white: #ffffff; --ink: #0d1b3e; --muted: #51607f;
+    --radius: 18px; --shadow: 0 18px 40px -18px rgba(10, 36, 114, .35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: "Manrope", system-ui, -apple-system, Segoe UI, sans-serif; color: var(--ink); background: var(--white); line-height: 1.6; overflow-x: hidden; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { width: min(1080px, 100% - 32px); margin-inline: auto; }
+  section { position: relative; padding: 80px 0; overflow-x: clip; }
+  .blue { background: linear-gradient(160deg, var(--navy), var(--blue-900) 55%, var(--blue-700)); color: var(--white); }
+  .ice { background: var(--ice); }
+  .eyebrow { display: inline-block; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--blue-700); margin-bottom: 12px; }
+  .blue .eyebrow { color: var(--blue-300); }
+  h2 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); line-height: 1.15; font-weight: 800; letter-spacing: -.02em; margin-bottom: 14px; }
+  .lead { font-size: 1.05rem; color: var(--muted); max-width: 640px; }
+  .blue .lead { color: #c5d6ff; }
+
+  /* top bar */
+  .top { position: absolute; inset: 0 0 auto 0; z-index: 10; }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+  .logo { font-weight: 800; color: #fff; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
+  .logo .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--blue-300); box-shadow: 0 0 0 4px rgba(127,178,255,.25); }
+  .lang { display: flex; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 3px; }
+  .lang button { font: inherit; font-weight: 700; font-size: .85rem; color: #dbe6ff; background: none; border: 0; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+  .lang button.on { background: #fff; color: var(--blue-900); }
+
+  /* hero */
+  .hero { padding-top: 120px; overflow: hidden; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .5; pointer-events: none; }
+  .blob.b1 { width: 380px; height: 380px; background: #2f7bff; top: -80px; right: -60px; }
+  .blob.b2 { width: 300px; height: 300px; background: #5fd3ff; bottom: -80px; left: -80px; opacity: .3; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 44px; align-items: center; position: relative; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); font-size: .85rem; font-weight: 600; margin-bottom: 20px; }
+  .badge i { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.25); }
+  h1 { font-size: clamp(2.1rem, 5.2vw, 3.5rem); line-height: 1.08; font-weight: 800; letter-spacing: -.03em; margin-bottom: 16px; }
+  h1 .grad { background: linear-gradient(90deg, #fff, var(--blue-300)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p.sub { color: #c5d6ff; max-width: 520px; margin-bottom: 26px; font-size: 1.05rem; }
+
+  /* form */
+  .form { background: #fff; color: var(--ink); border-radius: 22px; padding: 22px; box-shadow: 0 30px 60px -20px rgba(0,0,0,.45); max-width: 480px; }
+  .form h3 { font-size: 1.05rem; margin-bottom: 12px; }
+  .form label { display: block; font-size: .82rem; font-weight: 700; color: var(--muted); margin: 10px 0 5px; }
+  .form input { width: 100%; font: inherit; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--sky); background: var(--ice); color: var(--ink); }
+  .form input:focus { outline: none; border-color: var(--blue-500); background: #fff; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 24px; border-radius: 999px; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; border: 0; transition: transform .2s, background .2s; }
+  .btn.solid { background: var(--blue-700); color: #fff; width: 100%; margin-top: 16px; }
+  .btn.solid:hover { background: var(--blue-500); transform: translateY(-2px); }
+  .btn.primary { background: #fff; color: var(--blue-900); }
+  .btn.ghost { color: #fff; border: 1.5px solid rgba(255,255,255,.4); }
+  .btn.primary:hover, .btn.ghost:hover { transform: translateY(-3px); }
+  .form .note { font-size: .78rem; color: var(--muted); margin-top: 10px; }
+  .form .msg { display: none; margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: .9rem; font-weight: 600; }
+  .form .msg.ok { display: block; background: #dcfce7; color: #166534; }
+  .form .msg.err { display: block; background: #fee2e2; color: #991b1b; }
+
+  /* flow card */
+  .flow-card { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); border-radius: 22px; padding: 22px; backdrop-filter: blur(8px); box-shadow: 0 30px 60px -20px rgba(0,0,0,.45); }
+  .flow-head { display: flex; justify-content: space-between; font-size: .8rem; color: #c5d6ff; margin-bottom: 16px; font-family: "JetBrains Mono", monospace; }
+  .flow-head .live { color: #4ade80; font-weight: 700; }
+  .steps-v { display: flex; flex-direction: column; gap: 10px; }
+  .node { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.95); color: var(--blue-900); border-radius: 14px; padding: 11px 14px; font-weight: 700; font-size: .92rem; opacity: .35; transform: translateX(-6px); transition: opacity .4s, transform .4s; }
+  .node.on { opacity: 1; transform: none; }
+  .node .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--sky); font-size: 1rem; flex: none; }
+  .node small { margin-left: auto; color: var(--muted); font-weight: 600; font-size: .78rem; font-family: "JetBrains Mono", monospace; }
+  .wire { height: 8px; margin-left: 28px; border-left: 2px dashed rgba(127,178,255,.6); }
+
+  /* cards */
+  .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 36px; }
+  .card { background: #fff; border: 1px solid var(--sky); border-radius: var(--radius); padding: 26px; }
+  .icon { width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center; font-size: 1.5rem; background: linear-gradient(135deg, var(--sky), #fff); border: 1px solid var(--sky); margin-bottom: 16px; }
+  .card h3 { font-size: 1.1rem; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: .95rem; }
+
+  /* who + steps */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; margin-top: 30px; }
+  .check { list-style: none; }
+  .check li { padding-left: 28px; position: relative; margin: 10px 0; font-weight: 600; }
+  .check li::before { content: "✓"; position: absolute; left: 0; color: var(--blue-700); font-weight: 800; }
+  .num { list-style: none; counter-reset: n; }
+  .num li { counter-increment: n; position: relative; padding: 0 0 18px 50px; }
+  .num li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--blue-700); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: .9rem; }
+  .num b { display: block; }
+  .num span { color: var(--muted); font-size: .95rem; }
+
+  /* proof */
+  .proof { display: grid; grid-template-columns: 1.2fr 1fr; gap: 36px; align-items: center; }
+  .video { border-radius: var(--radius); overflow: hidden; background: #000; aspect-ratio: 16/9; box-shadow: var(--shadow); position: relative; }
+  .video video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .tag-live { position: absolute; left: 12px; top: 12px; background: #16a34a; color: #fff; font-size: .72rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+  .result { margin-top: 16px; padding: 12px 16px; border-radius: 12px; color: var(--blue-900); background: linear-gradient(90deg, var(--ice), #fff); border-left: 3px solid var(--blue-700); }
+  .result b { color: var(--blue-700); }
+  .result small { color: var(--muted); }
+
+  .cta { text-align: center; }
+  .cta .lead { margin: 0 auto 26px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+  footer { background: var(--navy); color: #8ea3d6; font-size: .85rem; padding: 26px 0; text-align: center; }
+
+  [data-uk] { display: none; }
+  html[lang="uk"] [data-en] { display: none; }
+  html[lang="uk"] [data-uk] { display: revert; }
+
+  @media (max-width: 860px) {
+    .hero-grid, .two, .proof { grid-template-columns: 1fr; }
+    .cards3 { grid-template-columns: 1fr; }
+    section { padding: 64px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html"><span class="dot"></span>Hanna Melnik</a>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-set="uk">UA</button>
+      <button type="button" data-set="en">EN</button>
+    </div>
+  </div>
+</header>
+
+<!-- HERO + FORM -->
+<section class="blue hero">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <div class="wrap hero-grid">
+    <div>
+      <div class="badge"><i></i><span data-en>Free Make.com blueprint · AI Lead Qualifier</span><span data-uk>Безкоштовний шаблон Make.com · AI Lead Qualifier</span></div>
+      <h1 data-en>Know which leads are hot<br><span class="grad">before you reply</span></h1>
+      <h1 data-uk>Знайте, які заявки гарячі,<br><span class="grad">ще до відповіді</span></h1>
+      <p class="sub" data-en>AI scores every new lead in your Google Sheet as hot, warm or cold, suggests a draft first reply, saves both next to the lead and emails you about the hot ones, so you answer the best leads first. A blueprint from my paid Make.com + ChatGPT kit — free.</p>
+      <p class="sub" data-uk>AI оцінює кожну нову заявку з вашої Google Таблиці (гаряча, тепла чи холодна), пропонує чернетку першої відповіді, записує все поруч із заявкою і надсилає вам лист про гарячі, щоб ви першими відповідали найкращим. Шаблон з мого платного набору Make.com + ChatGPT — безкоштовно.</p>
+
+      <form class="form" id="leadForm" novalidate>
+        <h3 data-en>Get the free blueprint</h3>
+        <h3 data-uk>Отримати безкоштовний шаблон</h3>
+        <label for="fname"><span data-en>First name</span><span data-uk>Імʼя</span></label>
+        <input id="fname" type="text" autocomplete="given-name" required>
+        <label for="femail">Email</label>
+        <input id="femail" type="email" autocomplete="email" required>
+        <button class="btn solid" type="submit"><span data-en>Get the blueprint →</span><span data-uk>Отримати шаблон →</span></button>
+        <p class="note" data-en>The download link appears right away. Later I may send occasional automation tips — you can say no anytime.</p>
+        <p class="note" data-uk>Посилання на завантаження зʼявиться одразу. Згодом можу надсилати корисні поради з автоматизації — відмовитися можна будь-коли.</p>
+        <div class="msg" id="formMsg" role="status"></div>
+        <a class="btn primary" id="dl" href="#" target="_blank" rel="noopener" style="display:none;width:100%;margin-top:12px;background:var(--ice);border:1.5px solid var(--blue-700)">⬇ <span data-en>Download the blueprint</span><span data-uk>Завантажити шаблон</span></a>
+      </form>
+    </div>
+
+    <div class="flow-card" aria-hidden="true">
+      <div class="flow-head"><span>ai-lead-qualifier.json</span><span class="live">● running</span></div>
+      <div class="steps-v" id="nodes">
+        <div class="node"><span class="ic">📊</span>Google Sheets<small>new lead</small></div><div class="wire"></div>
+        <div class="node"><span class="ic">✨</span>ChatGPT<small>hot / warm / cold</small></div><div class="wire"></div>
+        <div class="node"><span class="ic">📊</span>Google Sheets<small>score saved</small></div><div class="wire"></div>
+        <div class="node"><span class="ic">🔀</span>Filter<small>only hot</small></div><div class="wire"></div>
+        <div class="node"><span class="ic">✉️</span>Gmail<small>alert to you</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHAT'S INSIDE -->
+<section>
+  <div class="wrap">
+    <span class="eyebrow" data-en>What's inside</span><span class="eyebrow" data-uk>Що всередині</span>
+    <h2 data-en>Everything you need to run it today</h2>
+    <h2 data-uk>Усе, щоб запустити сьогодні</h2>
+    <div class="cards3">
+      <div class="card"><div class="icon">🧩</div>
+        <h3 data-en>Ready Make blueprint</h3><h3 data-uk>Готовий сценарій Make</h3>
+        <p data-en>A blueprint file you import into Make.com in one click. Modules are named and documented.</p>
+        <p data-uk>Файл-blueprint, який імпортується в Make.com в один клік. Модулі підписані й задокументовані.</p></div>
+      <div class="card"><div class="icon">📋</div>
+        <h3 data-en>Step-by-step setup guide</h3><h3 data-uk>Покрокова інструкція</h3>
+        <p data-en>How to connect your accounts and API key, and how to test that everything works.</p>
+        <p data-uk>Як підключити акаунти й API-ключ і як перевірити, що все працює.</p></div>
+      <div class="card"><div class="icon">✍️</div>
+        <h3 data-en>Tested ChatGPT prompt</h3><h3 data-uk>Перевірений промпт ChatGPT</h3>
+        <p data-en>The prompt used inside the scenario, ready to adapt to your business.</p>
+        <p data-uk>Промпт, що працює всередині сценарію, — легко адаптувати під ваш бізнес.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- WHO + HOW -->
+<section class="ice">
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <span class="eyebrow" data-en>Who it's for</span><span class="eyebrow" data-uk>Для кого</span>
+        <h2 data-en>For you, if you…</h2>
+        <h2 data-uk>Для вас, якщо ви…</h2>
+        <ul class="check" data-en>
+          <li>collect leads in a Google Sheet, for example from Google Forms</li>
+          <li>spend time reading every request to decide who's serious</li>
+          <li>reply to hot leads too late, after the cold ones</li>
+          <li>want to try AI automation without building from scratch</li>
+        </ul>
+        <ul class="check" data-uk>
+          <li>збираєте заявки в Google Таблицю, наприклад з Google Форми</li>
+          <li>витрачаєте час, щоб прочитати кожну й зрозуміти, хто налаштований серйозно</li>
+          <li>відповідаєте гарячим заявкам надто пізно, після холодних</li>
+          <li>хочете спробувати AI-автоматизацію, не будуючи все з нуля</li>
+        </ul>
+      </div>
+      <div>
+        <span class="eyebrow" data-en>How to get it</span><span class="eyebrow" data-uk>Як отримати</span>
+        <h2 data-en>4 steps to your first automation</h2>
+        <h2 data-uk>4 кроки до першої автоматизації</h2>
+        <ol class="num" data-en>
+          <li><b>Leave your email</b><span>The form above takes 10 seconds.</span></li>
+          <li><b>Download the blueprint</b><span>The link appears right after you submit.</span></li>
+          <li><b>Import it into Make</b><span>Scenarios → Import blueprint → choose the file.</span></li>
+          <li><b>Connect and run</b><span>Connect Google Sheets, Gmail and your OpenAI API key following the guide, then press Run once.</span></li>
+        </ol>
+        <ol class="num" data-uk>
+          <li><b>Залиште email</b><span>Форма вище займає 10 секунд.</span></li>
+          <li><b>Завантажте шаблон</b><span>Посилання зʼявиться одразу після відправки.</span></li>
+          <li><b>Імпортуйте в Make</b><span>Scenarios → Import blueprint → оберіть файл.</span></li>
+          <li><b>Підключіть і запустіть</b><span>Підключіть Google Таблиці, Gmail і API-ключ OpenAI за інструкцією та натисніть Run once.</span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROOF -->
+<section>
+  <div class="wrap proof">
+    <div class="video">
+      <video src="assets/n8n-ai-email-campaign.mp4" poster="assets/n8n-ai-email-campaign-poster.jpg" muted loop playsinline autoplay preload="metadata" controls aria-label="Recording of the n8n workflow run"></video>
+      <span class="tag-live">▶ LIVE RUN</span>
+    </div>
+    <div>
+      <span class="eyebrow" data-en>Real run</span><span class="eyebrow" data-uk>Реальний запуск</span>
+      <h2 data-en>This is how my automations work</h2>
+      <h2 data-uk>Ось як працюють мої автоматизації</h2>
+      <p class="lead" data-en>A real run of my AI outreach pipeline from the portfolio: a new lead gets a personal email and lands in the CRM, with no manual work.</p>
+      <p class="lead" data-uk>Реальний запуск AI-сценарію з мого портфоліо: нова заявка отримує персональний лист і потрапляє в CRM без ручної роботи.</p>
+      <div class="result"><b>0</b> <span data-en>manual emails</span><span data-uk>ручних листів</span> · <b>&lt;5 s</b> <span data-en>lead to inbox</span><span data-uk>від заявки до листа</span> <small data-en>(in test runs)</small><small data-uk>(у тестових запусках)</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="blue cta">
+  <div class="wrap">
+    <h2 data-en>Want this built for your business?</h2>
+    <h2 data-uk>Хочете таку систему під свій бізнес?</h2>
+    <p class="lead" data-en>I set up lead, CRM and email automations end to end: documented, tested and handed over with a walkthrough.</p>
+    <p class="lead" data-uk>Налаштовую автоматизацію заявок, CRM і email під ключ: з документацією, тестами й відеоінструкцією.</p>
+    <div class="btns">
+      <a class="btn primary" href="index.html#projects"><span data-en>See my projects →</span><span data-uk>Подивитися проєкти →</span></a>
+      <a class="btn ghost" href="index.html#contact"><span data-en>Let's talk</span><span data-uk>Обговорити проєкт</span></a>
+    </div>
+  </div>
+</section>
+
+<footer>© Hanna Melnik · AI Automation · Marketing Automation · Email Marketing</footer>
+
+<script>
+/* ---------- language: ?lang= → saved choice → browser language ---------- */
+(function () {
+  const q = new URLSearchParams(location.search).get('lang');
+  const saved = localStorage.getItem('flow-lang');
+  const nav = (navigator.language || '').toLowerCase().startsWith('uk') ? 'uk' : 'en';
+  setLang(q === 'uk' || q === 'en' ? q : (saved || nav));
+  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.set)));
+  function setLang(l) {
+    document.documentElement.lang = l;
+    localStorage.setItem('flow-lang', l);
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.set === l));
+    document.title = l === 'uk' ? 'Безкоштовний AI Lead Qualifier для Make · Hanna Melnik' : 'Free AI Lead Qualifier for Make · Hanna Melnik';
+  }
+})();
+
+/* ---------- animated flow ---------- */
+(function () {
+  const nodes = [...document.querySelectorAll('#nodes .node')];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { nodes.forEach(n => n.classList.add('on')); return; }
+  let i = 0;
+  setInterval(() => {
+    if (i === 0) nodes.forEach(n => n.classList.remove('on'));
+    nodes[i].classList.add('on');
+    i = (i + 1) % nodes.length;
+  }, 700);
+})();
+
+/* ---------- form → Google Form ----------
+   Fill in 4 values (how to find them: plans/day0-flow-page.md):
+   GFORM_ID     — the long id from the form's link: docs.google.com/forms/d/e/<GFORM_ID>/viewform
+   ENTRY_NAME   — e.g. 'entry.123456789' (the "Name" question)
+   ENTRY_EMAIL  — e.g. 'entry.987654321' (the "Email" question)
+   DOWNLOAD_URL — public link to the blueprint (Google Drive: "Anyone with the link")
+   While any of them is empty the form does NOT pretend to work: it says "not connected". */
+const GFORM_ID = '1FAIpQLSeUVXXsZShKS10nyXlyYJE7M1kUSbnfKSSUWse8GC35hg18Ng';
+const ENTRY_NAME = 'entry.1987968856';
+const ENTRY_EMAIL = 'entry.844309171';
+const DOWNLOAD_URL = 'https://drive.google.com/drive/folders/1dIwafWLEIUQ8wU1uPOhx11YPF6geLZOG?usp=sharing';
+document.getElementById('leadForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('fname').value.trim(), email = document.getElementById('femail').value.trim();
+  const msg = document.getElementById('formMsg'), dl = document.getElementById('dl'), uk = document.documentElement.lang === 'uk';
+  const show = (cls, en, ua) => { msg.className = 'msg ' + cls; msg.textContent = uk ? ua : en; };
+  if (!name || !/^\S+@\S+\.\S+$/.test(email)) {
+    return show('err', 'Please enter your name and a valid email.', 'Вкажіть, будь ласка, імʼя та коректний email.');
+  }
+  if (!GFORM_ID || !ENTRY_NAME || !ENTRY_EMAIL || !DOWNLOAD_URL) {
+    return show('err', 'The form is not connected yet.', 'Форма ще не підключена.');
+  }
+  const body = new URLSearchParams({ [ENTRY_NAME]: name, [ENTRY_EMAIL]: email });
+  try {
+    // Google Forms gives no readable answer to other sites (no-cors), so success = the request went out.
+    await fetch(`https://docs.google.com/forms/d/e/${GFORM_ID}/formResponse`, { method: 'POST', mode: 'no-cors', body });
+    e.target.reset();
+    show('ok', 'Done! Your blueprint is ready:', 'Готово! Ваш шаблон тут:');
+    dl.href = DOWNLOAD_URL; dl.style.display = 'flex';
+  } catch (_) {
+    show('err', 'Something went wrong. Please try again.', 'Щось пішло не так. Спробуйте ще раз.');
+  }
+});
+</script>
+</body>
+</html>
